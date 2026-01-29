@@ -18,34 +18,44 @@ namespace SuuchaStudio.Unity.Core
         internal Suucha Suucha { get; set; }
         internal static GameObject GameObject { get; set; }
         bool isInTick = false;
+
+        // Store types that need initialization after IOC is ready
+        private static readonly List<Type> pendingInitTypes = new List<Type>();
+        private static bool iocInitialized = false;
+        private static readonly object initLock = new object();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Init()
         {
             GameObject = new GameObject("SuuchaGlobalMonoBehaviour");
             DontDestroyOnLoad(GameObject);
             Global = GameObject.AddComponent<SuuchaGlobalMonoBehaviour>();
-            //InitIoc();
 
+            // Scan for IAfterSuuchaInit types and store them
             var assemblies = AppDomain.CurrentDomain.GetAssemblies();
             foreach (var assembly in assemblies)
             {
-                var types = assembly.GetTypes();
-                foreach (var type in types)
+                try
                 {
-                    if (typeof(IAfterSuuchaInit).IsAssignableFrom(type) && !type.IsInterface && !type.IsAbstract)
+                    var types = assembly.GetTypes();
+                    foreach (var type in types)
                     {
-                        var instance = Activator.CreateInstance(type) as IAfterSuuchaInit;
-                        try
+                        if (typeof(IAfterSuuchaInit).IsAssignableFrom(type) && !type.IsInterface && !type.IsAbstract)
                         {
-                            instance.Execute();
-                        }
-                        catch (Exception ex)
-                        {
-                            Global.Logger.LogError($"Execute IAfterSuuchaInit(type name: {type.FullName}) error: {ex.Message}");
+                            lock (initLock)
+                            {
+                                pendingInitTypes.Add(type);
+                            }
                         }
                     }
                 }
+                catch (Exception ex)
+                {
+                    UnityEngine.Debug.LogWarning($"[Suucha] Failed to scan assembly {assembly.GetName().Name}: {ex.Message}");
+                }
             }
+
+            // Try to initialize if IOC is ready
+            TryExecutePendingInitializations();
 
             try
             {
@@ -68,6 +78,61 @@ namespace SuuchaStudio.Unity.Core
             IocContainer.SetContainer(zenjectContainer);
             IocContainer.Register<SuuchaStudio.Unity.Core.Logging.ILogger, UnityLogger>(life: LifeStyle.Transient);
             IocContainer.Register<ILocalStorage, UnityLocalStorage>();
+
+            // Mark IOC as initialized and execute pending initializations
+            lock (initLock)
+            {
+                iocInitialized = true;
+            }
+
+            TryExecutePendingInitializations();
+        }
+
+        /// <summary>
+        /// Attempts to execute pending IAfterSuuchaInit initializations using the IOC container.
+        /// This method is safe to call multiple times - it will only execute initialization once.
+        /// </summary>
+        internal static void TryExecutePendingInitializations()
+        {
+            lock (initLock)
+            {
+                if (!iocInitialized || pendingInitTypes.Count == 0)
+                {
+                    return;
+                }
+
+                UnityEngine.Debug.Log($"[Suucha] Executing {pendingInitTypes.Count} pending IAfterSuuchaInit initializations");
+
+                // Execute each initialization using IOC container
+                foreach (var type in pendingInitTypes)
+                {
+                    try
+                    {
+                        // Try to resolve from IOC container first
+                        object instance;
+                        if (IocContainer.TryResolve(type, out instance))
+                        {
+                            UnityEngine.Debug.Log($"[Suucha] Resolved {type.FullName} from IOC container");
+                        }
+                        else
+                        {
+                            // Fallback to Activator.CreateInstance if not registered in IOC
+                            UnityEngine.Debug.LogWarning($"[Suucha] {type.FullName} not registered in IOC container, using Activator.CreateInstance");
+                            instance = Activator.CreateInstance(type);
+                        }
+
+                        var init = instance as IAfterSuuchaInit;
+                        init?.Execute();
+                    }
+                    catch (Exception ex)
+                    {
+                        Global?.Logger.LogError($"Execute IAfterSuuchaInit(type name: {type.FullName}) error: {ex.Message}");
+                    }
+                }
+
+                // Clear the list
+                pendingInitTypes.Clear();
+            }
         }
         internal T AddComponent<T>()
             where T : Component

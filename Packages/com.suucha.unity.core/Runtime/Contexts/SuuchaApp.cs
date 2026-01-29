@@ -215,6 +215,29 @@ namespace SuuchaStudio.Unity.Core
         {
             return SuuchaGlobalMonoBehaviour.Global.AddComponent<T>();
         }
+
+        /// <summary>
+        /// Manually triggers the execution of pending IAfterSuuchaInit initializations.
+        /// Call this method after registering all your dependencies in the IOC container.
+        /// </summary>
+        /// <remarks>
+        /// This is useful when you need to ensure the IOC container is fully configured
+        /// before IAfterSuuchaInit implementations are executed.
+        ///
+        /// Example usage:
+        /// <code>
+        /// // Register your dependencies
+        /// IocContainer.Register&lt;IMyService, MyService&gt;();
+        ///
+        /// // Trigger initialization
+        /// Suucha.App.ExecutePendingInitializations();
+        /// </code>
+        /// </remarks>
+        public void ExecutePendingInitializations()
+        {
+            SuuchaGlobalMonoBehaviour.TryExecutePendingInitializations();
+        }
+
         public void QueueOnMainThread(Action action , float time = 0f)
         {
             SuuchaGlobalMonoBehaviour.Global.QueueOnMainThread(action, time);
