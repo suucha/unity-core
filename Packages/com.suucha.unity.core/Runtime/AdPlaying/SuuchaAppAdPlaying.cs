@@ -1,4 +1,5 @@
-﻿using SuuchaStudio.Unity.Core.AdPlaying;
+﻿using Cysharp.Threading.Tasks;
+using SuuchaStudio.Unity.Core.AdPlaying;
 using System;
 using System.Collections.Generic;
 
@@ -18,6 +19,20 @@ namespace SuuchaStudio.Unity.Core
         {
             suuchaAdPlaying = new SuuchaAdPlaying(adPlayerManager, adPlayingStrategy);
             return this;
+        }
+
+        /// <summary>
+        /// Waits for the ad playing SDK to complete initialization.
+        /// This should be called after EnableAdPlaying to ensure the SDK is ready.
+        /// </summary>
+        /// <returns>true if initialization was successful; false otherwise.</returns>
+        public async UniTask<bool> WaitForAdPlayingInitializationAsync()
+        {
+            if (suuchaAdPlaying == null)
+            {
+                throw new System.InvalidOperationException("Please call EnableAdPlaying first.");
+            }
+            return await suuchaAdPlaying.WaitForInitializationAsync();
         }
         /// <summary>
         /// Enables the ad playing event.

@@ -10,8 +10,10 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
 {
     public class SuuchaAdPlaying : SuuchaBase, IDisposable
     {
-        bool isInitialled = false;
-        bool enableLogEvent = false;
+        private bool isInitialled = false;
+        private UniTask<bool> initializationTask;
+        private bool initializationStarted = false;
+        private bool enableLogEvent = false;
         List<AdPlayingEnableEvents> enablePlacementEvents;
         List<AdPlayingEnableEvents> enableEvents;
         private readonly IAdPlayerManager adPlayerManager;
@@ -173,8 +175,49 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
         {
             this.adPlayerManager = adPlayerManager ?? throw new ArgumentNullException("adPlayerManager");
             this.adPlayingStrategy = adPlayingStrategy ?? throw new ArgumentNullException("adPlayingStrategy");
-            InitializeAdPlayerManager();
+            StartInitialization();
+        }
 
+        private void StartInitialization()
+        {
+            if (!initializationStarted)
+            {
+                initializationStarted = true;
+                initializationTask = InitializeAdPlayerManagerAsync();
+                // Don't await here - let it initialize in background
+            }
+        }
+
+        private async UniTask<bool> InitializeAdPlayerManagerAsync()
+        {
+            if (isInitialled)
+            {
+                Logger.LogWarning($"Advertising SDK has been initialized.");
+                return isInitialled;
+            }
+            isInitialled = await adPlayerManager.Initialize();
+            if (isInitialled)
+            {
+                RequestAds();
+            }
+            return isInitialled;
+        }
+
+        /// <summary>
+        /// Waits for the ad playing SDK to complete initialization.
+        /// </summary>
+        /// <returns>true if initialization was successful; false otherwise.</returns>
+        public async UniTask<bool> WaitForInitializationAsync()
+        {
+            if (!initializationStarted)
+            {
+                StartInitialization();
+            }
+            if (!isInitialled)
+            {
+                isInitialled = await initializationTask;
+            }
+            return isInitialled;
         }
         #region Banner events
         async void BannerPlayerOnRevenuePaidInternal(string adUnitId, AdCallbackInfo adCallbackInfo)
@@ -775,21 +818,6 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
             RequestRewardedVideo(adCallbackInfo.Placement);
         }
         #endregion
-        private bool InitializeAdPlayerManager()
-        {
-            //this.adPlayingStrategy = adPlayingStrategy;
-            if (isInitialled)
-            {
-                Logger.LogWarning($"Advertising SDK has been initialized.");
-                return isInitialled;
-            }
-            isInitialled = adPlayerManager.Initialize().AsTask().Result;
-            if (isInitialled)
-            {
-                RequestAds();
-            }
-            return isInitialled;
-        }
         public void EnableAdPlayingEvent(List<AdPlayingEnableEvents> enableEvents, List<AdPlayingEnableEvents> enablePlacementEvents)
         {
             enableLogEvent = true;
