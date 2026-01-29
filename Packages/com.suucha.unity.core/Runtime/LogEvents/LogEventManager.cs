@@ -13,8 +13,15 @@ namespace SuuchaStudio.Unity.Core.LogEvents
         private static readonly List<ILogEventIntercept> eventInterceptors = new List<ILogEventIntercept>();
         private static readonly List<ILogEventParameterIntercept> eventParameterInterceptors = new List<ILogEventParameterIntercept>();
 
+        // Lock objects for thread synchronization
+        private static readonly object eventCacheLock = new object();
+        private static readonly object reportersLock = new object();
+        private static readonly object eventInterceptorsLock = new object();
+        private static readonly object eventParameterInterceptorsLock = new object();
+
         private static readonly LogEventManager instance;
-        static LogEventManager() {
+        static LogEventManager()
+        {
             instance = new LogEventManager();
         }
         /// <summary>
@@ -30,17 +37,29 @@ namespace SuuchaStudio.Unity.Core.LogEvents
         /// <param name="reporter">The reporter to add.</param>
         public static async UniTask AddReporter(ILogEventReporter reporter)
         {
-            // Check if a reporter with the same name already exists.
-            if (reporters.Any(r => r.Name == reporter.Name
-              && reporter.GetType().FullName == r.GetType().FullName))
+            List<LogEvent> cachedEvents;
+
+            // Lock while checking and adding to reporters list
+            lock (reportersLock)
             {
-                return;
+                // Check if a reporter with the same name already exists.
+                if (reporters.Any(r => r.Name == reporter.Name
+                  && reporter.GetType().FullName == r.GetType().FullName))
+                {
+                    return;
+                }
+
+                reporters.Add(reporter);
+
+                // Get a snapshot of cached events while holding the lock
+                lock (eventCacheLock)
+                {
+                    cachedEvents = eventCache.ToList();
+                }
             }
 
-            reporters.Add(reporter);
-
-            // Report cached events to the new reporter.
-            foreach (var logEvent in eventCache)
+            // Report cached events to the new reporter (outside the lock)
+            foreach (var logEvent in cachedEvents)
             {
                 await ReportLogEvent(reporter, logEvent);
             }
@@ -86,8 +105,18 @@ namespace SuuchaStudio.Unity.Core.LogEvents
             }
             instance.Logger.LogDebug($"LogEvent started for event: {name}, parameters: {JsonConvert.SerializeObject(parameters)}");
             var clonedEventParameters = new Dictionary<string, string>(parameters);
-            var orderedParameterIntercepts = eventParameterInterceptors.OrderByDescending(i => i.Order);
-            foreach (var parameterIntercept in eventParameterInterceptors)
+
+            // Get snapshots of interceptors (thread-safe)
+            List<ILogEventParameterIntercept> parameterInterceptorsSnapshot;
+            List<ILogEventIntercept> eventInterceptorsSnapshot;
+            List<ILogEventReporter> reportersSnapshot;
+
+            lock (eventParameterInterceptorsLock)
+            {
+                parameterInterceptorsSnapshot = eventParameterInterceptors.OrderByDescending(i => i.Order).ToList();
+            }
+
+            foreach (var parameterIntercept in parameterInterceptorsSnapshot)
             {
                 var newParameters = await parameterIntercept.Execute(name, parameters);
                 foreach (var parameter in newParameters)
@@ -106,7 +135,12 @@ namespace SuuchaStudio.Unity.Core.LogEvents
             var logEvent = new LogEvent(name, clonedEventParameters);
 
             // Apply all interceptors to the event.
-            foreach (var interceptor in eventInterceptors)
+            lock (eventInterceptorsLock)
+            {
+                eventInterceptorsSnapshot = eventInterceptors.ToList();
+            }
+
+            foreach (var interceptor in eventInterceptorsSnapshot)
             {
                 var newLogEventNames = await interceptor.Execute(name, clonedEventParameters);
                 var interceptorType = interceptor.GetType();
@@ -121,15 +155,24 @@ namespace SuuchaStudio.Unity.Core.LogEvents
                 }
             }
 
-            if (eventCache.Count == DefaultCacheSize)
+            // Update event cache (thread-safe)
+            lock (eventCacheLock)
             {
-                eventCache.Dequeue();
+                if (eventCache.Count == DefaultCacheSize)
+                {
+                    eventCache.Dequeue();
+                }
+                eventCache.Enqueue(logEvent);
             }
-            eventCache.Enqueue(logEvent);
 
+            // Get snapshot of reporters (thread-safe)
+            lock (reportersLock)
+            {
+                reportersSnapshot = reporters.ToList();
+            }
 
             // Report the event to all reporters.
-            foreach (var reporter in reporters)
+            foreach (var reporter in reportersSnapshot)
             {
                 await ReportLogEvent(reporter, logEvent);
             }
@@ -142,28 +185,36 @@ namespace SuuchaStudio.Unity.Core.LogEvents
         public static void AddEventInterceptor(ILogEventIntercept interceptor)
         {
             instance.Logger.LogDebug($"Adding event interceptor '{interceptor?.Name}'");
-            if (interceptor == null 
-                || eventInterceptors.FirstOrDefault(e=>e.Name == interceptor.Name) != null)
-            {
-                instance.Logger.LogWarning($"Event interceptor '{interceptor?.Name}' is null or a duplicate and will not be added.");
-                return;
-            }
-            eventInterceptors.Add(interceptor);
 
-            // Sort interceptors by order.
-            eventInterceptors.Sort((a, b) => a.Order.CompareTo(b.Order));
+            lock (eventInterceptorsLock)
+            {
+                if (interceptor == null
+                    || eventInterceptors.FirstOrDefault(e => e.Name == interceptor.Name) != null)
+                {
+                    instance.Logger.LogWarning($"Event interceptor '{interceptor?.Name}' is null or a duplicate and will not be added.");
+                    return;
+                }
+                eventInterceptors.Add(interceptor);
+
+                // Sort interceptors by order.
+                eventInterceptors.Sort((a, b) => a.Order.CompareTo(b.Order));
+            }
         }
+
         public static void AddEventParameterInterceptor(ILogEventParameterIntercept interceptor)
         {
-            if (interceptor == null
-                || eventParameterInterceptors.FirstOrDefault(e => e.Name == interceptor.Name) != null)
+            lock (eventParameterInterceptorsLock)
             {
-                return;
+                if (interceptor == null
+                    || eventParameterInterceptors.FirstOrDefault(e => e.Name == interceptor.Name) != null)
+                {
+                    return;
+                }
+                eventParameterInterceptors.Add(interceptor);
+                // Sort interceptors by order.
+                eventParameterInterceptors.Sort((a, b) => a.Order.CompareTo(b.Order));
+                instance.Logger.LogDebug($"Event interceptor '{interceptor?.Name}' added successfully.");
             }
-            eventParameterInterceptors.Add(interceptor);
-            // Sort interceptors by order.
-            eventParameterInterceptors.Sort((a, b) => a.Order.CompareTo(b.Order));
-            instance.Logger.LogDebug($"Event interceptor '{interceptor?.Name}' added successfully.");
         }
     }
 
