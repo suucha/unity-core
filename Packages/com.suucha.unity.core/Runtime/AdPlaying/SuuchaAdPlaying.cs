@@ -8,7 +8,7 @@ using Cysharp.Threading.Tasks;
 
 namespace SuuchaStudio.Unity.Core.AdPlaying
 {
-    public class SuuchaAdPlaying : SuuchaBase
+    public class SuuchaAdPlaying : SuuchaBase, IDisposable
     {
         bool isInitialled = false;
         bool enableLogEvent = false;
@@ -16,8 +16,10 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
         List<AdPlayingEnableEvents> enableEvents;
         private readonly IAdPlayerManager adPlayerManager;
         IAdPlayingStrategy adPlayingStrategy;
+        private bool disposed = false;
 
         IRewardedVideoPlayer rewardedVideoPlayer;
+        private bool rewardedVideoEventsSubscribed = false;
         IRewardedVideoPlayer RewardedVideoPlayer
         {
             get
@@ -31,6 +33,15 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
                 {
                     return EmptyRewardedVideoPlayer.Instance;
                 }
+                SubscribeToRewardedVideoEvents();
+                return rewardedVideoPlayer;
+            }
+        }
+
+        private void SubscribeToRewardedVideoEvents()
+        {
+            if (rewardedVideoPlayer != null && !rewardedVideoEventsSubscribed)
+            {
                 rewardedVideoPlayer.OnClicked += RewardedVideoPlayerOnClickedInternal;
                 rewardedVideoPlayer.OnLoadFailed += RewardedVideoPlayerOnLoadFailedInternal;
                 rewardedVideoPlayer.OnShowFailed += RewardedVideoPlayerOnShowFailedInternal;
@@ -39,13 +50,31 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
                 rewardedVideoPlayer.OnClosed += RewardedVideoPlayerOnClosedInternal;
                 rewardedVideoPlayer.OnShown += RewardedVideoPlayerOnShownInternal;
                 rewardedVideoPlayer.OnCompleted += RewardedVideoPlayerOnCompletedInternal;
-                return rewardedVideoPlayer;
+                rewardedVideoEventsSubscribed = true;
+            }
+        }
+
+        private void UnsubscribeFromRewardedVideoEvents()
+        {
+            if (rewardedVideoPlayer != null && rewardedVideoEventsSubscribed)
+            {
+                rewardedVideoPlayer.OnClicked -= RewardedVideoPlayerOnClickedInternal;
+                rewardedVideoPlayer.OnLoadFailed -= RewardedVideoPlayerOnLoadFailedInternal;
+                rewardedVideoPlayer.OnShowFailed -= RewardedVideoPlayerOnShowFailedInternal;
+                rewardedVideoPlayer.OnLoaded -= RewardedVideoPlayerOnLoadedInternal;
+                rewardedVideoPlayer.OnRevenuePaid -= RewardedVideoPlayerOnRevenuePaidInternal;
+                rewardedVideoPlayer.OnClosed -= RewardedVideoPlayerOnClosedInternal;
+                rewardedVideoPlayer.OnShown -= RewardedVideoPlayerOnShownInternal;
+                rewardedVideoPlayer.OnCompleted -= RewardedVideoPlayerOnCompletedInternal;
+                rewardedVideoEventsSubscribed = false;
             }
         }
 
 
 
         IInterstitialVideoPlayer interstitialVideoPlayer;
+        private bool interstitialVideoEventsSubscribed = false;
+
         IInterstitialVideoPlayer InterstitialVideoPlayer
         {
             get
@@ -58,6 +87,15 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
                 {
                     return EmptyInterstitialVideoPlayer.Instance;
                 }
+                SubscribeToInterstitialVideoEvents();
+                return interstitialVideoPlayer;
+            }
+        }
+
+        private void SubscribeToInterstitialVideoEvents()
+        {
+            if (interstitialVideoPlayer != null && !interstitialVideoEventsSubscribed)
+            {
                 interstitialVideoPlayer.OnClicked += InterstitialVideoPlayerOnClickedInternal;
                 interstitialVideoPlayer.OnLoadFailed += InterstitialVideoPlayerOnLoadFailedInternal;
                 interstitialVideoPlayer.OnShowFailed += InterstitialVideoPlayerOnFailedToPlayInternal;
@@ -66,13 +104,31 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
                 interstitialVideoPlayer.OnDismissed += InterstitialVideoPlayerOnDismissedInternal;
                 interstitialVideoPlayer.OnShown += InterstitialVideoPlayerOnShownInternal;
                 interstitialVideoPlayer.OnCompleted += InterstitialVideoPlayerOnCompletedInternal;
-                return interstitialVideoPlayer;
+                interstitialVideoEventsSubscribed = true;
+            }
+        }
+
+        private void UnsubscribeFromInterstitialVideoEvents()
+        {
+            if (interstitialVideoPlayer != null && interstitialVideoEventsSubscribed)
+            {
+                interstitialVideoPlayer.OnClicked -= InterstitialVideoPlayerOnClickedInternal;
+                interstitialVideoPlayer.OnLoadFailed -= InterstitialVideoPlayerOnLoadFailedInternal;
+                interstitialVideoPlayer.OnShowFailed -= InterstitialVideoPlayerOnFailedToPlayInternal;
+                interstitialVideoPlayer.OnLoaded -= InterstitialVideoPlayerOnLoadedInternal;
+                interstitialVideoPlayer.OnRevenuePaid -= InterstitialVideoPlayerOnRevenuePaidInternal;
+                interstitialVideoPlayer.OnDismissed -= InterstitialVideoPlayerOnDismissedInternal;
+                interstitialVideoPlayer.OnShown -= InterstitialVideoPlayerOnShownInternal;
+                interstitialVideoPlayer.OnCompleted -= InterstitialVideoPlayerOnCompletedInternal;
+                interstitialVideoEventsSubscribed = false;
             }
         }
 
 
 
         IBannerPlayer bannerPlayer;
+        private bool bannerEventsSubscribed = false;
+
         IBannerPlayer BannerPlayer
         {
             get
@@ -85,11 +141,32 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
                 {
                     return EmptyBannerPlayer.Instance;
                 }
+                SubscribeToBannerEvents();
+                return bannerPlayer;
+            }
+        }
+
+        private void SubscribeToBannerEvents()
+        {
+            if (bannerPlayer != null && !bannerEventsSubscribed)
+            {
                 bannerPlayer.OnClicked += BannerPlayerOnClickedInternal;
                 bannerPlayer.OnLoadFailed += BannerPlayerOnLoadFailedInternal;
                 bannerPlayer.OnLoaded += BannerPlayerOnLoadedInternal;
                 bannerPlayer.OnRevenuePaid += BannerPlayerOnRevenuePaidInternal;
-                return bannerPlayer;
+                bannerEventsSubscribed = true;
+            }
+        }
+
+        private void UnsubscribeFromBannerEvents()
+        {
+            if (bannerPlayer != null && bannerEventsSubscribed)
+            {
+                bannerPlayer.OnClicked -= BannerPlayerOnClickedInternal;
+                bannerPlayer.OnLoadFailed -= BannerPlayerOnLoadFailedInternal;
+                bannerPlayer.OnLoaded -= BannerPlayerOnLoadedInternal;
+                bannerPlayer.OnRevenuePaid -= BannerPlayerOnRevenuePaidInternal;
+                bannerEventsSubscribed = false;
             }
         }
         public SuuchaAdPlaying(IAdPlayerManager adPlayerManager, IAdPlayingStrategy adPlayingStrategy)
@@ -918,6 +995,42 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
                 return;
             }
             BannerPlayer.HideBanner(adUnitId);
+        }
+
+        /// <summary>
+        /// Releases all resources used by the SuuchaAdPlaying instance.
+        /// </summary>
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        /// <summary>
+        /// Releases the unmanaged resources and optionally releases the managed resources.
+        /// </summary>
+        /// <param name="disposing">true to release both managed and unmanaged resources; false to release only unmanaged resources.</param>
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!disposed)
+            {
+                if (disposing)
+                {
+                    // Unsubscribe from all events to prevent memory leaks
+                    UnsubscribeFromRewardedVideoEvents();
+                    UnsubscribeFromInterstitialVideoEvents();
+                    UnsubscribeFromBannerEvents();
+                }
+                disposed = true;
+            }
+        }
+
+        /// <summary>
+        /// Finalizer for SuuchaAdPlaying
+        /// </summary>
+        ~SuuchaAdPlaying()
+        {
+            Dispose(false);
         }
     }
 }

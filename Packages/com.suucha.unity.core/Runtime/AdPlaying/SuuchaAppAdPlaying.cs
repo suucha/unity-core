@@ -1,11 +1,13 @@
 ﻿using SuuchaStudio.Unity.Core.AdPlaying;
+using System;
 using System.Collections.Generic;
 
 namespace SuuchaStudio.Unity.Core
 {
-    public partial class Suucha
+    public partial class Suucha : IDisposable
     {
         private SuuchaAdPlaying suuchaAdPlaying;
+        private bool disposed = false;
         /// <summary>
         /// Enables the ad playing.
         /// </summary>
@@ -131,6 +133,41 @@ namespace SuuchaStudio.Unity.Core
                 throw new System.InvalidOperationException("Please call EnableAdPlaying first.");
             }
             suuchaAdPlaying.HideBanner(placement);
+        }
+
+        /// <summary>
+        /// Releases all resources used by the Suucha instance.
+        /// </summary>
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        /// <summary>
+        /// Releases the unmanaged resources and optionally releases the managed resources.
+        /// </summary>
+        /// <param name="disposing">true to release both managed and unmanaged resources; false to release only unmanaged resources.</param>
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!disposed)
+            {
+                if (disposing)
+                {
+                    // Dispose managed resources
+                    suuchaAdPlaying?.Dispose();
+                    suuchaAdPlaying = null;
+                }
+                disposed = true;
+            }
+        }
+
+        /// <summary>
+        /// Finalizer for Suucha
+        /// </summary>
+        ~Suucha()
+        {
+            Dispose(false);
         }
     }
 }
