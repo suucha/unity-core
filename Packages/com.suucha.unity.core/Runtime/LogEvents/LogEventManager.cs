@@ -189,9 +189,14 @@ namespace SuuchaStudio.Unity.Core.LogEvents
             lock (eventInterceptorsLock)
             {
                 if (interceptor == null
-                    || eventInterceptors.FirstOrDefault(e => e.Name == interceptor.Name) != null)
+                    || (eventInterceptors != null && eventInterceptors.FirstOrDefault(e => e.Name == interceptor.Name) != null))
                 {
                     instance.Logger.LogWarning($"Event interceptor '{interceptor?.Name}' is null or a duplicate and will not be added.");
+                    return;
+                }
+                if (eventInterceptors == null)
+                {
+                    instance.Logger.LogWarning($"Event interceptors list is null and will not be added.");
                     return;
                 }
                 eventInterceptors.Add(interceptor);
@@ -206,8 +211,13 @@ namespace SuuchaStudio.Unity.Core.LogEvents
             lock (eventParameterInterceptorsLock)
             {
                 if (interceptor == null
-                    || eventParameterInterceptors.FirstOrDefault(e => e.Name == interceptor.Name) != null)
+                    || (eventParameterInterceptors != null && eventParameterInterceptors.FirstOrDefault(e => e.Name == interceptor.Name) != null))
                 {
+                    return;
+                }
+                if (eventParameterInterceptors == null)
+                {
+                    instance.Logger.LogWarning($"Event parameter interceptors list is null and will not be added.");
                     return;
                 }
                 eventParameterInterceptors.Add(interceptor);

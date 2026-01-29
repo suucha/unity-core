@@ -14,6 +14,10 @@ namespace SuuchaStudio.Unity.Core.Utils
         /// </returns>
         public static int Random(List<int> sources)
         {
+            if (sources == null || sources.Count == 0)
+            {
+                return default;
+            }
             var position = random.Next(0, sources.Count);
             return sources[position];
         }
@@ -24,6 +28,10 @@ namespace SuuchaStudio.Unity.Core.Utils
         /// </returns>
         public static string Random(List<string> sources)
         {
+            if (sources == null || sources.Count == 0)
+            {
+                return default;
+            }
             var position = random.Next(0, sources.Count);
             return sources[position];
         }
@@ -35,6 +43,10 @@ namespace SuuchaStudio.Unity.Core.Utils
         /// </returns>
         public static T Random<T>(List<T> sources)
         {
+            if (sources == null || sources.Count == 0)
+            {
+                return default;
+            }
             var position = random.Next(0, sources.Count);
             return sources[position];
         }
@@ -47,6 +59,10 @@ namespace SuuchaStudio.Unity.Core.Utils
         /// </returns>
         public static T Random<T>(List<T> sources, List<T> excludes)
         {
+            if (sources == null || sources.Count == 0)
+            {
+                return default;
+            }
             if (excludes != null)
             {
                 if (!sources.Any(s => !excludes.Contains(s)))
@@ -84,12 +100,12 @@ namespace SuuchaStudio.Unity.Core.Utils
         public static int Random(int min, int max, List<int> excludes)
         {
             var count = max - min + 1;
-            if (excludes.Count >= count)
+            if (excludes != null && excludes.Count >= count)
             {
                 throw new InvalidOperationException("no random");
             }
             var result = random.Next(min, max + 1);
-            while (excludes.Contains(result))
+            while (excludes != null && excludes.Contains(result))
             {
                 result = random.Next(min, max + 1);
             }

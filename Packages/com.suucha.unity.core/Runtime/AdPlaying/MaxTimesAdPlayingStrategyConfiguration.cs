@@ -55,6 +55,10 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
         /// <returns></returns>
         public int GetMaxTimes(string adUnitId)
         {
+            if (AdUnits == null)
+            {
+                return 0;
+            }
             var adUnit = AdUnits.FirstOrDefault(a => a.AdUnitId == adUnitId);
             if (adUnit == null)
             {

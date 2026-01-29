@@ -222,9 +222,12 @@ namespace SuuchaStudio.Unity.Core
             lock (delayed)
             {
                 currentDelayed.Clear();
-                currentDelayed.AddRange(delayed.Where(d => d.time <= Time.time));
-                foreach (var item in currentDelayed)
-                    delayed.Remove(item);
+                if (delayed != null)
+                {
+                    currentDelayed.AddRange(delayed.Where(d => d.time <= Time.time));
+                    foreach (var item in currentDelayed)
+                        delayed.Remove(item);
+                }
             }
             foreach (var delayed in currentDelayed)
             {

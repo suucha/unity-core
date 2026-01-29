@@ -14,8 +14,8 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
         private UniTask<bool> initializationTask;
         private bool initializationStarted = false;
         private bool enableLogEvent = false;
-        List<AdPlayingEnableEvents> enablePlacementEvents;
-        List<AdPlayingEnableEvents> enableEvents;
+        List<AdPlayingEnableEvents> enablePlacementEvents = new List<AdPlayingEnableEvents>();
+        List<AdPlayingEnableEvents> enableEvents = new List<AdPlayingEnableEvents>();
         private readonly IAdPlayerManager adPlayerManager;
         IAdPlayingStrategy adPlayingStrategy;
         private bool disposed = false;

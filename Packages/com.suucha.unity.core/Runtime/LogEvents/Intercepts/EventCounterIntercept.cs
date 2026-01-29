@@ -47,7 +47,7 @@ namespace SuuchaStudio.Unity.Core.LogEvents.Intercepts
         public UniTask<List<string>> Execute(string eventName, Dictionary<string, string> parameters)
         {
             var events = new List<string> { eventName };
-            if (eventCounterConfigurations.Count == 0)
+            if (eventCounterConfigurations == null || eventCounterConfigurations.Count == 0)
             {
                 return UniTask.FromResult(events);
             }
@@ -75,7 +75,7 @@ namespace SuuchaStudio.Unity.Core.LogEvents.Intercepts
             eventCount.Count += 1;
             LocalStorage.Set(EventCounterStorageKey, eventCountList);
             LocalStorage.Save();
-            if (needCountEvent.CountList.Contains(eventCount.Count))
+            if (needCountEvent.CountList != null && needCountEvent.CountList.Contains(eventCount.Count))
             {
                 var counter = CountString(needCountEvent.Name, eventCount.Count);
                 events.Add($"{eventName}_{counter}");

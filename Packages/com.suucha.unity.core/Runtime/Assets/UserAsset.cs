@@ -32,6 +32,10 @@ namespace SuuchaStudio.Unity.Core.Assets
 
         public long GetAsset(string code)
         {
+            if (Assets == null)
+            {
+                return 0L;
+            }
             var asset = Assets.FirstOrDefault(a => a.Code == code);
             if (asset == null)
             {
@@ -42,6 +46,10 @@ namespace SuuchaStudio.Unity.Core.Assets
         }
         public long AddAsset(string code, long value, string source = "", string sourceId = "")
         {
+            if (Assets == null)
+            {
+                Assets = new List<Asset>();
+            }
             var asset = Assets.FirstOrDefault(a => a.Code == code);
             if (asset == null)
             {
@@ -64,6 +72,10 @@ namespace SuuchaStudio.Unity.Core.Assets
 
         public long SubAsset(string code, long value, string source = "", string sourceId = "")
         {
+            if (Assets == null)
+            {
+                Assets = new List<Asset>();
+            }
             var asset = Assets.FirstOrDefault(a => a.Code == code);
             if (asset == null)
             {

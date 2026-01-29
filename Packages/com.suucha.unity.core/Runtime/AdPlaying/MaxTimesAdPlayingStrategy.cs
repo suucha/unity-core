@@ -76,6 +76,12 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
         {
             Logger.LogDebug($"GetRewardedVideoAdUnitId started for placement: {placement}");
             adGetResults = AdRequestResults.Successful;
+            if (configuration.AdUnits == null)
+            {
+                adGetResults = AdRequestResults.InvalidPlacement;
+                Logger.LogWarning($"AdUnits configuration is null for rewarded, placement: {placement}");
+                return null;
+            }
             var adUnit = configuration.AdUnits.Where(ad => ad.AdType == AdType.Rewarded).OrderBy(ad => ad.Priority).FirstOrDefault();
             if (adUnit == null)
             {
@@ -102,6 +108,12 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
         {
             Logger.LogDebug($"GetInterstitialVideoAdUnitId started for placement: {placement}");
             adGetResults = AdRequestResults.Successful;
+            if (configuration.AdUnits == null)
+            {
+                adGetResults = AdRequestResults.InvalidPlacement;
+                Logger.LogWarning($"AdUnits configuration is null for interstitial, placement: {placement}");
+                return null;
+            }
             var adUnit = configuration.AdUnits.Where(ad => ad.AdType == AdType.Interstitial).OrderBy(ad => ad.Priority).FirstOrDefault();
             if (adUnit == null)
             {
@@ -129,6 +141,12 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
         {
             Logger.LogDebug($"GetBannerAdUnitId started for placement: {placement}");
             adGetResults = AdRequestResults.Successful;
+            if (configuration.AdUnits == null)
+            {
+                adGetResults = AdRequestResults.InvalidPlacement;
+                Logger.LogWarning($"AdUnits configuration is null for banner, placement: {placement}");
+                return null;
+            }
             var adUnit = configuration.AdUnits.Where(ad => ad.AdType == AdType.Banner).OrderBy(ad => ad.Priority).FirstOrDefault();
             if (adUnit == null)
             {
@@ -147,6 +165,11 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
                 Logger.LogError($"Ad unit id can not null.");
                 return UniTask.CompletedTask;
             }
+            if (configuration.AdUnits == null)
+            {
+                Logger.LogWarning($"AdUnits configuration is null for ID: {adUnitId}");
+                return UniTask.CompletedTask;
+            }
             var adUnit = configuration.AdUnits.FirstOrDefault(ad => ad.AdUnitId == adUnitId.ToString());
             if (adUnit == null)
             {
@@ -160,9 +183,9 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
             }
             var retryTimes = requestAdRetryTimes[adUnit.AdUnitId];
             retryTimes.Stop();
-            if (retryTimes.RetryTimes >= configuration.RetryIntervals.Count)
+            if (configuration.RetryIntervals == null || retryTimes.RetryTimes >= configuration.RetryIntervals.Count)
             {
-                Logger.LogWarning("Retry times reached maximum.");
+                Logger.LogWarning("Retry times reached maximum or RetryIntervals is null.");
                 requestAdRetryTimes.Remove(adUnit.AdUnitId);
                 return UniTask.CompletedTask;
             }
@@ -214,6 +237,11 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
             var playTimes = adUnitIdPlayTimes[adUnitId];
             playTimes++;
             adUnitIdPlayTimes[adUnitId] = playTimes;
+            if (configuration.AdUnits == null)
+            {
+                Logger.LogWarning($"AdUnits configuration is null for AdUnit ID: {adUnitId}");
+                return;
+            }
             var adUnit = configuration.AdUnits.FirstOrDefault(ad => ad.AdUnitId == adUnitId);
             if (adUnit == null)
             {
@@ -254,6 +282,11 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
         protected override void RewardedVideoPlayerOnShown(string adUnitId, AdCallbackInfo adCallbackInfo)
         {
             Logger.LogDebug($"Rewarded video on shown:{adUnitId} @ {adCallbackInfo.Placement}");
+            if (configuration.AdUnits == null)
+            {
+                Logger.LogWarning($"AdUnits configuration is null for AdUnit ID: {adUnitId}");
+                return;
+            }
             var adUnit = configuration.AdUnits.FirstOrDefault(ad => ad.AdUnitId == adUnitId);
             if (adUnit == null)
             {
@@ -294,9 +327,9 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
             }
             var info = requestAdRetryTimes[adUnitId];
 
-            if (info.RetryTimes >= configuration.RetryIntervals.Count)
+            if (configuration.RetryIntervals == null || info.RetryTimes >= configuration.RetryIntervals.Count)
             {
-                Logger.LogDebug($"Max play times reached for AdUnit ID: {adUnitId}");
+                Logger.LogDebug($"Max play times reached for AdUnit ID: {adUnitId} or RetryIntervals is null");
                 requestAdRetryTimes.Remove(adUnitId);
                 return;
             }
@@ -330,6 +363,11 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
             var playTimes = adUnitIdPlayTimes[adUnitId];
             playTimes++;
             adUnitIdPlayTimes[adUnitId] = playTimes;
+            if (configuration.AdUnits == null)
+            {
+                Logger.LogWarning($"AdUnits configuration is null for AdUnit ID: {adUnitId}");
+                return;
+            }
             var adUnit = configuration.AdUnits.FirstOrDefault(ad => ad.AdUnitId == adUnitId);
             if (adUnit == null)
             {
@@ -369,6 +407,11 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
         protected override void InterstitialVideoPlayerOnShown(string adUnitId, AdCallbackInfo adCallbackInfo)
         {
             Logger.LogDebug($"Interstitial video shown for AdUnit ID: {adUnitId} @ {adCallbackInfo.Placement}");
+            if (configuration.AdUnits == null)
+            {
+                Logger.LogError($"AdUnits configuration is null for AdUnit ID: {adUnitId} @ {adCallbackInfo.Placement}");
+                return;
+            }
             var adUnit = configuration.AdUnits.FirstOrDefault(ad => ad.AdUnitId == adUnitId);
             if (adUnit == null)
             {
@@ -410,9 +453,9 @@ namespace SuuchaStudio.Unity.Core.AdPlaying
             }
             var info = requestAdRetryTimes[adUnitId];
 
-            if (info.RetryTimes >= configuration.RetryIntervals.Count)
+            if (configuration.RetryIntervals == null || info.RetryTimes >= configuration.RetryIntervals.Count)
             {
-                Logger.LogDebug($"Maximum retry times reached for AdUnit ID: {adUnitId}");
+                Logger.LogDebug($"Maximum retry times reached for AdUnit ID: {adUnitId} or RetryIntervals is null");
                 requestAdRetryTimes.Remove(adUnitId);
                 return;
             }

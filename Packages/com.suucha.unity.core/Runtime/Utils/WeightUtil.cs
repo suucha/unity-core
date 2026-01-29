@@ -21,6 +21,10 @@ namespace SuuchaStudio.Unity.Core.Utils
         /// <returns></returns>
         public static IWeighable GetObject(IEnumerable<IWeighable> weights)
         {
+            if (weights == null)
+            {
+                return null;
+            }
             var count = weights.Count();
             if (count == 0)
             {

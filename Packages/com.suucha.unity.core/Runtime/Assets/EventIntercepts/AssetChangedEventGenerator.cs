@@ -22,7 +22,7 @@ namespace SuuchaStudio.Unity.Core.Assets.EventIntercepts
             }
             foreach (var ace in this.assetChangedEventConfigurations)
             {
-                if (ace.Values.Count == 0)
+                if (ace.Values == null || ace.Values.Count == 0)
                 {
                     continue;
                 }
@@ -52,6 +52,11 @@ namespace SuuchaStudio.Unity.Core.Assets.EventIntercepts
             if (config == null)
             {
                 Logger.LogInformation($"Asset configuration not found for asset code: {code}");
+                return;
+            }
+            if (config.Values == null)
+            {
+                Logger.LogWarning($"Asset configuration values are null for asset code: {code}");
                 return;
             }
             var targets = config.Values.Where(v => v > oldValue && v <= newValue);
