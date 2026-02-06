@@ -1,0 +1,3 @@
+[filter "claude-clean"]
+	clean = node .gitfilters/clean-sessions.js
+	smudge = node .gitfilters/smudge-sessions.js

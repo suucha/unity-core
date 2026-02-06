@@ -72,3 +72,9 @@ crashlytics-build.properties
 /.vsconfig
 /.vscode
 /.chat
+
+# Claude Code conversation history
+.claudeCodeSessions/
+.claudeCodeSessions/**/sessions-index.json
+.claudeCodeSessions/**/tool-results
+tmpclaude*
